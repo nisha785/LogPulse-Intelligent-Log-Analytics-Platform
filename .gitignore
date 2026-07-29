@@ -1,0 +1,53 @@
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+.env.local
+
+# ── Sensitive configuration ───────────────────────────────────────────────────
+.env
+# Keep the template
+!.env.example
+
+# ── Uploaded files (runtime artefacts) ───────────────────────────────────────
+uploads/
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+logs/
+*.log
+
+# ── IDEs ─────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# ── Distribution ─────────────────────────────────────────────────────────────
+dist/
+build/
+*.egg-info/
+.eggs/
+
+# ── Testing ───────────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ── MyPy ─────────────────────────────────────────────────────────────────────
+.mypy_cache/
+
+# ── Hadoop winutils (Windows platform binaries) ───────────────────────────────
+# winutils.exe and hadoop.dll are downloaded at setup time – not committed
+hadoop/bin/*.exe
+hadoop/bin/*.dll

@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs & uploads (runtime data)
+logs/
+uploads/
+
+# Spark & Hadoop (platform binaries)
+jdk17/
+hadoop/bin/*.exe
+hadoop/bin/*.dll
+
+# Testing
+.pytest_cache/
+htmlcov/
+.coverage
+test_logpulse.db
+
+# Database
+*.db
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Alembic
+alembic/versions/__pycache__/

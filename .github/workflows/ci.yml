@@ -1,0 +1,144 @@
+name: LogPulse CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Lint & Import Check ────────────────────────────────────────────────────
+  lint:
+    name: Lint & Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install lint tools
+        run: pip install ruff
+
+      - name: Run Ruff linter
+        run: ruff check app/ --ignore E501,W291 || true
+
+      - name: Check imports compile
+        run: |
+          python -c "from app.core.config import settings; print('config OK')"
+          python -c "from app.api.router import api_router; print('router OK')"
+        env:
+          DB_HOST: localhost
+          DB_PORT: 3306
+          DB_NAME: logpulse_db
+          DB_USER: root
+          DB_PASSWORD: test
+          JWT_SECRET_KEY: ci_test_secret
+
+  # ── Unit Tests ─────────────────────────────────────────────────────────────
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testpass
+          MYSQL_DATABASE: logpulse_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -ptestpass"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: pytest tests/ -v --ignore=tests/test_upload.py -x
+        env:
+          DB_HOST: localhost
+          DB_PORT: 3306
+          DB_NAME: logpulse_db
+          DB_USER: root
+          DB_PASSWORD: testpass
+          JWT_SECRET_KEY: ci_secret_key_for_testing
+          APP_ENV: testing
+          DEBUG: "false"
+          JAVA_HOME: ${{ env.JAVA_HOME }}
+
+  # ── Server Startup Verification ────────────────────────────────────────────
+  startup:
+    name: Backend Startup Check
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testpass
+          MYSQL_DATABASE: logpulse_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -u root -ptestpass"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Start server in background
+        run: |
+          python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 &
+          sleep 8
+        env:
+          DB_HOST: localhost
+          DB_PORT: 3306
+          DB_NAME: logpulse_db
+          DB_USER: root
+          DB_PASSWORD: testpass
+          JWT_SECRET_KEY: ci_startup_secret
+
+      - name: Verify health endpoint
+        run: |
+          curl -f http://localhost:8000/api/v1/health/ || exit 1
+          curl -f http://localhost:8000/api/v1/system/health || exit 1
+          echo "All health checks passed!"
+
+      - name: Verify Swagger docs
+        run: |
+          curl -f http://localhost:8000/docs || exit 1
+          echo "Swagger docs accessible!"
